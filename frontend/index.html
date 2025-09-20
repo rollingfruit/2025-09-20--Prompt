@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI周报生成器</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .markdown-preview {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            line-height: 1.6;
+        }
+        .markdown-preview h1 { @apply text-2xl font-bold mb-4 text-gray-800; }
+        .markdown-preview h2 { @apply text-xl font-semibold mb-3 text-gray-700; }
+        .markdown-preview h3 { @apply text-lg font-medium mb-2 text-gray-600; }
+        .markdown-preview p { @apply mb-3; }
+        .markdown-preview ul { @apply list-disc list-inside mb-3; }
+        .markdown-preview ol { @apply list-decimal list-inside mb-3; }
+        .markdown-preview li { @apply mb-1; }
+        .markdown-preview table { @apply table-auto border-collapse border border-gray-300 mb-4; }
+        .markdown-preview th { @apply border border-gray-300 px-4 py-2 bg-gray-100; }
+        .markdown-preview td { @apply border border-gray-300 px-4 py-2; }
+        .markdown-preview hr { @apply my-6 border-gray-300; }
+        .loading { animation: spin 1s linear infinite; }
+        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <div class="container mx-auto px-4 py-8 max-w-6xl">
+        <!-- 头部 -->
+        <header class="text-center mb-8">
+            <h1 class="text-4xl font-bold text-gray-800 mb-2">🤖 AI周报生成器</h1>
+            <p class="text-gray-600">输入工作内容，一键生成专业周报</p>
+            <nav class="mt-4">
+                <a href="template-builder.html" class="text-blue-600 hover:text-blue-800 mr-4">🎨 模板构建器</a>
+                <button id="loadTemplateBtn" class="text-green-600 hover:text-green-800">📋 加载自定义模板</button>
+            </nav>
+        </header>
+
+        <!-- 主内容区域 -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <!-- 左侧：输入区域 -->
+            <div class="bg-white rounded-lg shadow-lg p-6">
+                <h2 class="text-xl font-semibold mb-4 text-gray-800">📝 输入工作内容</h2>
+                
+                <form id="generateForm" class="space-y-4">
+                    <div>
+                        <label for="contentInput" class="block text-sm font-medium text-gray-700 mb-2">
+                            工作内容描述
+                        </label>
+                        <textarea 
+                            id="contentInput"
+                            name="content"
+                            rows="12"
+                            class="w-full p-3 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
+                            placeholder="请输入本周的工作内容，例如：&#10;&#10;这周主要完成了用户认证模块的开发，包括登录注册功能，花了大概30个小时。参加了3次项目会议。遇到了数据库连接超时的问题，通过优化连接池配置解决了。下周计划完成支付模块的API开发，还要修复一些已知的bug，预计下周五完成。另外还要参加技术分享会。学习了新的React Hooks用法。"
+                            required
+                        ></textarea>
+                    </div>
+                    
+                    <button 
+                        type="submit" 
+                        id="generateBtn"
+                        class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-3 px-4 rounded-md transition duration-200 flex items-center justify-center"
+                    >
+                        <span id="generateBtnText">🚀 生成周报</span>
+                        <div id="loadingSpinner" class="loading ml-2 w-5 h-5 border-2 border-white border-t-transparent rounded-full hidden"></div>
+                    </button>
+                </form>
+
+                <!-- 错误提示 -->
+                <div id="errorMessage" class="mt-4 p-4 bg-red-100 border border-red-300 text-red-700 rounded-md hidden">
+                    <p class="font-medium">❌ 生成失败</p>
+                    <p id="errorText" class="text-sm mt-1"></p>
+                </div>
+
+                <!-- API 状态 -->
+                <div class="mt-6 p-3 bg-gray-100 rounded-md">
+                    <p class="text-sm text-gray-600">
+                        <span class="font-medium">后端状态:</span> 
+                        <span id="apiStatus" class="text-yellow-600">检查中...</span>
+                    </p>
+                    <div id="demoModeNotice" class="mt-2 p-2 bg-blue-50 border border-blue-200 rounded text-xs text-blue-700 hidden">
+                        <span class="font-medium">演示模式:</span> 当前使用预设数据演示功能。如需AI生成，请设置API Key。
+                    </div>
+                </div>
+            </div>
+
+            <!-- 右侧：预览区域 -->
+            <div class="bg-white rounded-lg shadow-lg p-6">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-xl font-semibold text-gray-800">📄 周报预览</h2>
+                    <div class="space-x-2">
+                        <button 
+                            id="exportPdfBtn"
+                            class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-md text-sm font-medium transition duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                            disabled
+                        >
+                            📥 导出PDF
+                        </button>
+                        <button 
+                            id="exportWordBtn"
+                            class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md text-sm font-medium transition duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                            disabled
+                        >
+                            📄 导出Word
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 预览内容 -->
+                <div id="previewContainer" class="min-h-96">
+                    <div id="emptyState" class="text-center py-16">
+                        <div class="text-6xl mb-4">📋</div>
+                        <p class="text-gray-500">在左侧输入工作内容，生成的周报将在这里显示</p>
+                    </div>
+                    
+                    <div id="markdownPreview" class="markdown-preview hidden"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 页脚 -->
+        <footer class="text-center mt-12 pt-8 border-t border-gray-200">
+            <p class="text-gray-500 text-sm">
+                ✨ 由AI驱动 | 支持自定义模板 | 一键导出PDF/Word
+            </p>
+        </footer>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

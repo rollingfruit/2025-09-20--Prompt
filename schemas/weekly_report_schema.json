@@ -1,0 +1,110 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "title": "Weekly Report Schema",
+  "description": "JSON Schema for structured weekly reports",
+  "properties": {
+    "completed_tasks": {
+      "type": "array",
+      "title": "已完成任务",
+      "description": "List of completed tasks during the week",
+      "items": {
+        "type": "object",
+        "properties": {
+          "task": {
+            "type": "string",
+            "description": "Task description"
+          },
+          "impact": {
+            "type": "string",
+            "description": "Business impact or outcome"
+          },
+          "details": {
+            "type": "string",
+            "description": "Technical details or notes"
+          }
+        },
+        "required": ["task", "impact"]
+      }
+    },
+    "next_week_plan": {
+      "type": "array",
+      "title": "下周计划",
+      "description": "Plans and objectives for next week",
+      "items": {
+        "type": "object",
+        "properties": {
+          "task": {
+            "type": "string",
+            "description": "Planned task"
+          },
+          "priority": {
+            "type": "string",
+            "enum": ["High", "Medium", "Low"],
+            "description": "Task priority"
+          },
+          "deadline": {
+            "type": "string",
+            "description": "Expected completion date"
+          }
+        },
+        "required": ["task", "priority"]
+      }
+    },
+    "challenges": {
+      "type": "array",
+      "title": "遇到的挑战",
+      "description": "Challenges faced during the week",
+      "items": {
+        "type": "object",
+        "properties": {
+          "issue": {
+            "type": "string",
+            "description": "Description of the challenge"
+          },
+          "resolution": {
+            "type": "string",
+            "description": "How the challenge was resolved or planned to be resolved"
+          }
+        },
+        "required": ["issue"]
+      }
+    },
+    "achievements": {
+      "type": "array",
+      "title": "主要成就",
+      "description": "Key achievements and milestones",
+      "items": {
+        "type": "string"
+      }
+    },
+    "learning": {
+      "type": "array",
+      "title": "学习和成长",
+      "description": "Learning outcomes and personal growth",
+      "items": {
+        "type": "string"
+      }
+    },
+    "metrics": {
+      "type": "object",
+      "title": "关键指标",
+      "description": "Key performance metrics",
+      "properties": {
+        "tasks_completed": {
+          "type": "integer",
+          "description": "Number of tasks completed"
+        },
+        "hours_worked": {
+          "type": "number",
+          "description": "Total hours worked"
+        },
+        "meetings_attended": {
+          "type": "integer",
+          "description": "Number of meetings attended"
+        }
+      }
+    }
+  },
+  "required": ["completed_tasks", "next_week_plan"]
+}
